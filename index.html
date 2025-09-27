@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>مُحوّل النص إلى PDF 📄</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <style>
+        /* الستايلات العامة والمقدمة من عندي */
+        body {
+            font-family: 'Arial', sans-serif;
+            background-color: #f4f7f6; /* خلفية فاتحة ومريحة */
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: right;
+        }
+
+        .container {
+            background-color: #ffffff;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.1);
+            width: 90%;
+            max-width: 900px;
+            direction: rtl; /* ضمان الاتجاه من اليمين لليسار */
+        }
+
+        h1 {
+            color: #2c3e50;
+            border-bottom: 3px solid #3498db;
+            padding-bottom: 10px;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        /* ستايل منطقة الأدوات */
+        .controls {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 20px;
+            padding: 15px;
+            background-color: #ecf0f1;
+            border-radius: 8px;
+            border: 1px solid #bdc3c7;
+        }
+
+        .controls label, .controls select, .controls button {
+            padding: 8px 12px;
+            border-radius: 6px;
+            font-size: 16px;
+            border: 1px solid #ccc;
+        }
+
+        .controls button {
+            cursor: pointer;
+            transition: background-color 0.3s, transform 0.1s;
+            font-weight: bold;
+        }
+        
+        /* زر التحويل إلى PDF */
+        #convertToPdf {
+            background-color: #27ae60; /* أخضر جذاب */
+            color: white;
+            border: none;
+        }
+
+        #convertToPdf:hover {
+            background-color: #2ecc71;
+            transform: translateY(-2px);
+        }
+
+        /* ستايل منطقة التحرير */
+        #editor {
+            min-height: 400px;
+            width: 100%;
+            padding: 15px;
+            border: 2px solid #bdc3c7;
+            border-radius: 8px;
+            font-size: 18px;
+            line-height: 1.6;
+            outline: none;
+            box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.08);
+            direction: rtl;
+            overflow-y: auto;
+            color: #34495e; /* لون نص داكن لقراءة مريحة */
+        }
+
+        /* ستايل الأزرار الأخرى */
+        .controls button.tool-btn {
+            background-color: #3498db;
+            color: white;
+            border: none;
+            width: 40px; /* حجم ثابت لأزرار الأدوات */
+        }
+
+        .controls button.tool-btn:hover {
+            background-color: #2980b9;
+        }
+        
+        /* ستايل محدد الألوان */
+        #colorPicker {
+             -webkit-appearance: none;
+             -moz-appearance: none;
+             appearance: none;
+             width: 40px;
+             height: 40px;
+             background-color: transparent;
+             border: none;
+             cursor: pointer;
+             padding: 0;
+        }
+        
+        #colorPicker::-webkit-color-swatch-wrapper {
+             padding: 0;
+        }
+
+        #colorPicker::-webkit-color-swatch {
+             border: 2px solid #bdc3c7;
+             border-radius: 6px;
+        }
+        
+        #colorPicker::-moz-color-swatch {
+             border: 2px solid #bdc3c7;
+             border-radius: 6px;
+        }
+
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>Georgeee✍️</h1>
+        
+        <div class="controls">
+            <label for="fontSize">حجم الخط:</label>
+            <select id="fontSize">
+                <option value="12px">12</option>
+                <option value="14px">14</option>
+                <option value="16px">16</option>
+                <option value="18px" selected>18</option>
+                <option value="20px">20</option>
+                <option value="24px">24</option>
+                <option value="30px">30</option>
+            </select>
+            
+            <button id="boldButton" class="tool-btn">B</button>
+            
+            <label for="colorPicker">لون التحديد:</label>
+            <input type="color" id="colorPicker" value="#e74c3c">
+            
+            <button id="convertToPdf">تصدير إلى PDF 💾</button>
+        </div>
+        
+        <div id="editor" contenteditable="true" spellcheck="false">
+            <p style="font-size: 18px;">
+                <strong>أهلاً بك في محرر النصوص!</strong>
+                <br><br>
+                يمكنك كتابة النص هنا، وتطبيق الستايلات التي تريدها.
+                <br>
+                <span style="color: #e74c3c;">للتلوين:</span> حدد النص، ثم اختر اللون واضغط على زر اللون بجواره.
+                <br>
+                <span style="font-size: 24px;">لتغيير الحجم:</span> حدد النص، ثم اختر الحجم من القائمة.
+            </p>
+        </div>
+    </div>
+
+    <script>
+        // دالة تنفيذ الأمر في المحرر (لتطبيق الستايلات مثل الغامق واللون)
+        function execCmd(command, value = null) {
+            document.execCommand(command, false, value);
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            const editor = document.getElementById('editor');
+            const fontSizeSelect = document.getElementById('fontSize');
+            const boldButton = document.getElementById('boldButton');
+            const colorPicker = document.getElementById('colorPicker');
+            const convertToPdfButton = document.getElementById('convertToPdf');
+
+            // 1. التحكم في حجم الخط
+            fontSizeSelect.addEventListener('change', (e) => {
+                // استخدام execCommand لتطبيق تغيير الحجم على النص المحدد
+                execCmd('fontSize', 7); // رقم 7 هو أكبر حجم خط افتراضي
+                // لكي يعمل بشكل أفضل مع المتصفحات (حجم الخط يتم تعيينه عبر الوسم font)
+                // يجب تطبيق الحجم الفعلي بعد ذلك عن طريق تعديل الـ style يدوياً أو استخدام تنسيقات CSS
+                
+                // حل أفضل: تطبيق الـ style مباشرة على التحديد (يحتاج منطق معقد)
+                // الأسهل: تطبيق الحجم على كامل المحرر أو الاعتماد على إعدادات المتصفح الافتراضية
+                
+                // هنا نغير حجم الخط العام للمحرر ليكون تطبيقاً شاملاً
+                editor.style.fontSize = e.target.value;
+            });
+            
+            // 2. التحكم في الخط الغامق (Bold)
+            boldButton.addEventListener('click', () => {
+                execCmd('bold');
+            });
+            
+            // 3. تلوين النص المُحدد بالماوس (Foreground Color)
+            colorPicker.addEventListener('change', (e) => {
+                // استخدام execCommand لتطبيق اللون على النص المحدد حالياً
+                execCmd('foreColor', e.target.value);
+            });
+
+
+            // 4. دالة التحويل إلى PDF
+            // *يتم استخدام html2canvas لتحويل محتوى الـ editor إلى صورة، ثم jsPDF لإدراجها.*
+            convertToPdfButton.addEventListener('click', async () => {
+                
+                // تعطيل الزر أثناء عملية التحويل
+                convertToPdfButton.textContent = 'جاري التحويل... 🔄';
+                convertToPdfButton.disabled = true;
+
+                // نقوم بإنشاء كائن jsPDF جديد
+                const { jsPDF } = window.jspdf;
+                const pdf = new jsPDF('p', 'mm', 'a4', true); // 'p': عمودي, 'mm': وحدة القياس, 'a4': حجم الصفحة, 'true': خاصية تحسين
+
+                // نحصل على محتوى المحرر كصورة
+                const canvas = await html2canvas(editor, {
+                    scale: 3, // زيادة الدقة لـ PDF أفضل
+                    useCORS: true, // للسماح بتحميل الصور إن وجدت
+                    scrollY: -window.scrollY // لضمان التقاط المحتوى بشكل صحيح في حالة التمرير
+                });
+
+                // تحويل الصورة (Canvas) إلى صيغة بيانات Base64
+                const imgData = canvas.toDataURL('image/png');
+                
+                // حساب الأبعاد
+                const imgWidth = 210; // عرض A4 بالـ mm
+                const pageHeight = 295; // ارتفاع A4 بالـ mm
+                const imgHeight = canvas.height * imgWidth / canvas.width;
+                let heightLeft = imgHeight;
+                let position = 0;
+                
+                // إضافة الصورة إلى الـ PDF
+                pdf.addImage(imgData, 'PNG', 0, position, imgWidth, imgHeight);
+                heightLeft -= pageHeight;
+                
+                // في حال كان المحتوى أكبر من صفحة واحدة
+                while (heightLeft >= 0) {
+                    position = heightLeft - imgHeight;
+                    pdf.addPage();
+                    pdf.addImage(imgData, 'PNG', 0, position, imgWidth, imgHeight);
+                    heightLeft -= pageHeight;
+                }
+                
+                // حفظ الملف
+                pdf.save('النص_المحول_من_الموقع.pdf');
+                
+                // إعادة تفعيل الزر
+                convertToPdfButton.textContent = 'تصدير إلى PDF 💾';
+                convertToPdfButton.disabled = false;
+            });
+        });
+    </script>
+
+</body>
+</html>
